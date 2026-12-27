@@ -1,4 +1,4 @@
-import { DEFAULT_BITRATE } from "./config.js";
+import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
 import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
 import { getSavedSession, saveActiveSession } from "./session.js";
@@ -30,10 +30,6 @@ export function konvoiLinkApp() {
     livekitRoomCode:
       getSavedSession()?.livekitRoomCode ||
       localStorage.getItem("konvoilink_livekit_room") ||
-      "",
-    livekitTokenUrl:
-      getSavedSession()?.livekitTokenUrl ||
-      localStorage.getItem("konvoilink_livekit_token_url") ||
       "",
     bitrateInput: String(getSavedSession()?.bitrate || DEFAULT_BITRATE),
     turnUrl: localStorage.getItem("konvoilink_turn_url") || "",
@@ -112,7 +108,7 @@ export function konvoiLinkApp() {
       const roomCode = String(this.livekitRoomCode || "")
         .trim()
         .toUpperCase();
-      const tokenUrl = String(this.livekitTokenUrl || "").trim();
+      const tokenUrl = LIVEKIT_TOKEN_URL;
 
       if (isLiveKit && !/^[A-Z0-9_-]{12,32}$/.test(roomCode)) {
         showToast(
@@ -120,12 +116,6 @@ export function konvoiLinkApp() {
           "alert",
         );
         document.getElementById("livekit-room-input")?.focus();
-        return;
-      }
-
-      if (isLiveKit && !tokenUrl) {
-        showToast("URL endpoint token Netlify wajib diisi.", "alert");
-        document.getElementById("livekit-token-url-input")?.focus();
         return;
       }
 
@@ -137,14 +127,12 @@ export function konvoiLinkApp() {
         state.speechMode = "floor";
       }
       state.livekitRoomCode = roomCode;
-      state.livekitTokenUrl = tokenUrl;
       document.getElementById("my-callsign").textContent = state.callsign;
 
       try {
         localStorage.setItem("konvoilink_callsign", state.callsign);
         if (isLiveKit) {
           localStorage.setItem("konvoilink_livekit_room", roomCode);
-          localStorage.setItem("konvoilink_livekit_token_url", tokenUrl);
         }
       } catch (e) {}
 

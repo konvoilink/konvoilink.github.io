@@ -1,4 +1,4 @@
-import { DEFAULT_BITRATE } from "./config.js";
+import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
 import { state } from "./state.js";
 import { generateShortId } from "./utils.js";
 import { clearActiveSession, getSavedSession } from "./session.js";
@@ -32,7 +32,6 @@ export async function resumeSession() {
   state.myId = saved.myId || generateShortId();
   state.callsign = saved.callsign || "RIDER";
   state.livekitRoomCode = saved.livekitRoomCode || state.livekitRoomCode;
-  state.livekitTokenUrl = saved.livekitTokenUrl || state.livekitTokenUrl;
   state.bitrate = saved.bitrate || DEFAULT_BITRATE;
   state.windFilterEnabled = saved.windFilterEnabled ?? true;
   state.latchMode = saved.latchMode ?? true;
@@ -58,7 +57,7 @@ export async function resumeSession() {
 
   if (isLiveKit) {
     const started = await startLiveKitSession({
-      tokenUrl: state.livekitTokenUrl,
+      tokenUrl: LIVEKIT_TOKEN_URL,
       roomCode: state.livekitRoomCode,
     });
 

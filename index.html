@@ -205,29 +205,10 @@
                   Gunakan kode acak yang kuat, minimal 12 karakter.
                 </p>
               </div>
-              <div>
-                <label
-                  for="livekit-token-url-input"
-                  class="block text-xs font-bold uppercase tracking-wider text-gray-300 mb-1.5"
-                >
-                  URL Endpoint Token Netlify
-                </label>
-                <input
-                  type="url"
-                  id="livekit-token-url-input"
-                  x-model="livekitTokenUrl"
-                  autocomplete="off"
-                  placeholder="https://site.netlify.app/.netlify/functions/livekit-token"
-                  class="w-full h-12 bg-asphalt-950 border border-asphalt-700 rounded-2xl px-4 text-sm font-mono text-white placeholder-gray-500 focus:outline-none focus:border-brand-orange transition"
-                />
-                <p class="text-[11px] text-gray-400 mt-1.5 leading-relaxed">
-                  Isi setelah endpoint token di-deploy di Netlify.
-                </p>
-                <p class="text-[11px] text-amber-400 mt-1.5 leading-relaxed">
-                  Blueprint LiveKit menggunakan PTT bergantian. VOX otomatis
-                  tetap tersedia di PeerJS.
-                </p>
-              </div>
+              <p class="text-[11px] text-amber-400 mt-1.5 leading-relaxed">
+                Blueprint LiveKit menggunakan PTT bergantian. VOX otomatis
+                tetap tersedia di PeerJS.
+              </p>
             </div>
 
             <div x-show="connectionMode !== 'livekit'">

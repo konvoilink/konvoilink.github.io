@@ -11,7 +11,6 @@ export function saveActiveSession() {
       myId: state.myId,
       callsign: state.callsign,
       livekitRoomCode: state.livekitRoomCode,
-      livekitTokenUrl: state.livekitTokenUrl,
       bitrate: state.bitrate,
       windFilterEnabled: state.windFilterEnabled,
       latchMode: state.latchMode,

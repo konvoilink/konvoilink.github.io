@@ -6,7 +6,6 @@ export const state = {
   livekitRoom: null,
   livekit: null,
   livekitRoomCode: localStorage.getItem("konvoilink_livekit_room") || "",
-  livekitTokenUrl: localStorage.getItem("konvoilink_livekit_token_url") || "",
   active: false,
   myId: "",
   callsign: "RIDER",

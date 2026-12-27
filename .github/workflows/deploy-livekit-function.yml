@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
       - name: Deploy LiveKit token Function
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
@@ -36,8 +38,11 @@ jobs:
           LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
           LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
         run: |
+          mkdir -p .netlify-deploy-empty
           pnpm --package=netlify-cli@27.33.0 dlx netlify deploy \
+            --dir .netlify-deploy-empty \
             --functions ./netlify/functions \
+            --no-build \
             --prod \
             --site "$NETLIFY_SITE_ID" \
             --env "LIVEKIT_URL=$LIVEKIT_URL" \

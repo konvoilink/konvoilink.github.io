@@ -1,4 +1,6 @@
 export const SESSION_KEY = "konvoilink_active_session";
+export const LIVEKIT_TOKEN_URL =
+  "https://konvoilink-v2.netlify.app/.netlify/functions/livekit-token";
 export const MAX_CALLSIGN_LENGTH = 16;
 export const DEFAULT_BITRATE = 14000;
 export const PEER_ID_PATTERN = /^MT-[A-HJ-NP-Z2-9]{4}$/;
