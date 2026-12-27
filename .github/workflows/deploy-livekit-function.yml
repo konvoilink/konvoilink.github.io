@@ -1,0 +1,46 @@
+name: Deploy LiveKit token function
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "netlify/functions/**"
+      - "netlify.toml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-livekit-function.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.18.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - name: Deploy LiveKit token Function
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+          LIVEKIT_URL: ${{ secrets.LIVEKIT_URL }}
+          LIVEKIT_ALLOWED_ORIGIN: ${{ secrets.LIVEKIT_ALLOWED_ORIGIN }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          pnpm --package=netlify-cli@27.33.0 dlx netlify deploy \
+            --functions ./netlify/functions \
+            --prod \
+            --site "$NETLIFY_SITE_ID" \
+            --env "LIVEKIT_URL=$LIVEKIT_URL" \
+            --env "LIVEKIT_ALLOWED_ORIGIN=$LIVEKIT_ALLOWED_ORIGIN" \
+            --secret-env "LIVEKIT_API_KEY=$LIVEKIT_API_KEY" \
+            --secret-env "LIVEKIT_API_SECRET=$LIVEKIT_API_SECRET"

@@ -13,25 +13,46 @@ import {
   VOICE_ACTIVITY_PRESETS,
 } from "./config.js";
 
+export function ensureLiveKitAudioContext() {
+  if (state.transport !== "livekit") return state.audioCtx;
+  if (!state.active) return null;
+
+  if (!state.audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    state.audioCtx = new AudioContextClass();
+  }
+
+  if (state.audioCtx.state === "suspended") {
+    Promise.resolve(state.audioCtx.resume()).catch(() => {});
+  }
+
+  return state.audioCtx;
+}
+
 export function playToneBeep(freq = 880, duration = 0.08, type = "sine") {
-  if (!state.audioCtx) return;
+  const audioCtx =
+    state.transport === "livekit"
+      ? ensureLiveKitAudioContext()
+      : state.audioCtx;
+  if (!audioCtx) return;
 
   try {
-    if (state.audioCtx.state === "suspended") state.audioCtx.resume();
+    if (audioCtx.state === "suspended") audioCtx.resume();
 
-    const osc = state.audioCtx.createOscillator();
-    const gain = state.audioCtx.createGain();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, state.audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.08, state.audioCtx.currentTime);
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(
       0.001,
-      state.audioCtx.currentTime + duration,
+      audioCtx.currentTime + duration,
     );
     osc.connect(gain);
-    gain.connect(state.audioCtx.destination);
+    gain.connect(audioCtx.destination);
     osc.start();
-    osc.stop(state.audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
   } catch (e) {}
 }
 

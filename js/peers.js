@@ -558,14 +558,15 @@ export function handleIncomingData(remoteId, data) {
 
     case "BEACON": {
       const isSos = data.code === "SOS";
+      const senderName = data.callsign || peerInfo.callsign || data.sender;
 
       playToneBeep(isSos ? 1320 : 880, 0.18, "square");
       navigator.vibrate?.(isSos ? [200, 100, 200] : [120]);
       logRadio(
-        `[RX-${data.sender}] ${data.msg}`,
+        `[RX-${senderName}] ${data.msg}`,
         isSos ? "text-red-400 font-bold" : "text-amber-300",
       );
-      showToast(`${data.sender}: ${data.msg}`, isSos ? "alert" : "info");
+      showToast(`${senderName}: ${data.msg}`, isSos ? "alert" : "info");
       break;
     }
 

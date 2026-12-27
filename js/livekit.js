@@ -1,6 +1,7 @@
 import { state } from "./state.js";
 import {
   clearFloorForPeer,
+  ensureLiveKitAudioContext,
   getFloorSnapshot,
   resetFloorState,
   updateRemoteAudioGating,
@@ -138,15 +139,17 @@ function ensureLiveKitParticipant(participant) {
   if (!peerId || peerId === state.myId) return;
 
   const existing = state.connections.get(peerId);
+  const participantName =
+    participant.name && participant.name !== peerId ? participant.name : "";
 
   if (existing) {
-    existing.callsign = participant.name || existing.callsign || peerId;
+    existing.callsign = participantName || existing.callsign || peerId;
     existing.participant = participant;
   } else {
     state.connections.set(peerId, {
       isLiveKit: true,
       participant,
-      callsign: participant.name || peerId,
+      callsign: participantName || peerId,
       ping: 0,
       routeType: "LIVEKIT SFU",
       lastPong: Date.now(),
@@ -203,15 +206,14 @@ function handleLiveKitData(payload, participant) {
 
 function handleLiveKitParticipantDisconnected(participant) {
   const peerId = participant.identity;
+  const callsign =
+    state.connections.get(peerId)?.callsign || participant.name || peerId;
   clearFloorForPeer(peerId);
   state.connections.delete(peerId);
   removeLiveKitAudio(participant);
   renderPeersList();
   updateRemoteAudioGating();
-  logRadio(
-    `[LIVEKIT] ${participant.name || peerId} meninggalkan room.`,
-    "text-amber-400",
-  );
+  logRadio(`[LIVEKIT] ${callsign} meninggalkan room.`, "text-amber-400");
 }
 
 function registerLiveKitEvents(room, sdk) {
@@ -278,6 +280,7 @@ function registerLiveKitEvents(room, sdk) {
 export async function startLiveKitSession({ tokenUrl, roomCode }) {
   if (!state.active || state.transport !== "livekit") return false;
 
+  ensureLiveKitAudioContext();
   updateConnectionStatus("Menyiapkan LiveKit...", "bg-amber-400");
 
   try {
@@ -337,6 +340,14 @@ export function leaveLiveKitSession() {
   state.dials.clear();
   document.getElementById("remote-audio-container")?.replaceChildren();
   renderPeersList();
+
+  if (state.audioCtx) {
+    const audioContext = state.audioCtx;
+    state.audioCtx = null;
+    try {
+      Promise.resolve(audioContext.close()).catch(() => {});
+    } catch {}
+  }
 
   if (!room) return;
 

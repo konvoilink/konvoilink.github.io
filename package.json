@@ -1,0 +1,11 @@
+{
+  "name": "konvoilink-functions",
+  "private": true,
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "livekit-server-sdk": "2.21.0"
+  }
+}
