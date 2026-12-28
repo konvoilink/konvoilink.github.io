@@ -26,7 +26,6 @@ const LIVEKIT_SDK_URL = new URL(
   "../vendor/livekit-client.umd.js",
   import.meta.url,
 ).href;
-
 let liveKitSdkPromise = null;
 let liveKitReconnectTimer = null;
 let liveKitReconnectAttempt = 0;

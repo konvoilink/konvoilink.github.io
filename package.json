@@ -5,7 +5,20 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "vendor": "node scripts/copy-vendor.js",
+    "css": "tailwindcss -i styles/tailwind.css -o vendor/tailwind.css --minify",
+    "css:watch": "tailwindcss -i styles/tailwind.css -o vendor/tailwind.css --watch",
+    "build": "pnpm vendor && pnpm css"
+  },
   "dependencies": {
-    "livekit-server-sdk": "2.21.0"
+    "alpinejs": "3.17.5",
+    "livekit-client": "2.26.3",
+    "livekit-server-sdk": "2.21.0",
+    "peerjs": "1.5.5"
+  },
+  "type": "module",
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }

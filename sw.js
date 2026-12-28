@@ -1,9 +1,9 @@
-const APP_VERSION = "1.2.5";
+const APP_VERSION = "1.2.7";
 const CACHE_NAME = `konvoilink_${APP_VERSION}`;
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./index.css",
+  "./styles/index.css",
   "./js/main.js",
   "./js/app.js",
   "./js/audio.js",
@@ -25,6 +25,8 @@ const APP_SHELL = [
   "./pwa.js",
   "./vendor/alpine.min.js",
   "./vendor/livekit-client.umd.js",
+  "./vendor/peerjs.min.js",
+  "./vendor/tailwind.css",
   "./manifest.json",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

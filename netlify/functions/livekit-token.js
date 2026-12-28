@@ -1,4 +1,4 @@
-const { AccessToken } = require("livekit-server-sdk");
+import { AccessToken } from "livekit-server-sdk";
 
 const tokenAttempts = new Map();
 
@@ -18,7 +18,7 @@ function respond(statusCode, body) {
   };
 }
 
-exports.handler = async (event) => {
+export async function handler(event) {
   const allowedOrigin = process.env.LIVEKIT_ALLOWED_ORIGIN;
   const requestOrigin = event.headers?.origin || event.headers?.Origin;
 
@@ -104,7 +104,7 @@ exports.handler = async (event) => {
     console.error("LiveKit token generation failed:", error.message);
     return respond(500, { error: "Token LiveKit gagal dibuat." });
   }
-};
+}
 
 function isRateLimited(key) {
   const now = Date.now();
