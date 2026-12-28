@@ -205,9 +205,9 @@
                   Gunakan kode acak yang kuat, minimal 12 karakter.
                 </p>
               </div>
-              <p class="text-[11px] text-amber-400 mt-1.5 leading-relaxed">
-                Blueprint LiveKit menggunakan PTT bergantian. VOX otomatis
-                tetap tersedia di PeerJS.
+              <p class="text-[11px] text-emerald-400 mt-1.5 leading-relaxed">
+                Tekan dan tahan tombol bicara untuk berbicara. Mikrofon mati
+                saat dilepas.
               </p>
             </div>
 
@@ -853,14 +853,15 @@
                 tabindex="-1"
               >
                 <option value="voice">Bebas, suara masuk otomatis</option>
-                <option value="floor">Satu per satu, bergantian</option>
+                <option value="floor" :disabled="connectionMode === 'livekit'">
+                  Satu per satu, bergantian
+                </option>
               </select>
               <div
                 class="grid grid-cols-2 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
               >
                 <button
                   type="button"
-                  :disabled="connectionMode === 'livekit'"
                   @click="speechMode = 'voice'; $refs.speechSelect.value = 'voice'; $refs.speechSelect.dispatchEvent(new Event('change', { bubbles: true }))"
                   :class="speechMode === 'voice' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
                   class="min-h-[44px] rounded-xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
@@ -870,8 +871,9 @@
                 <button
                   type="button"
                   @click="speechMode = 'floor'; $refs.speechSelect.value = 'floor'; $refs.speechSelect.dispatchEvent(new Event('change', { bubbles: true }))"
+                  :disabled="connectionMode === 'livekit'"
                   :class="speechMode === 'floor' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
-                  class="min-h-[44px] rounded-xl text-sm font-bold transition"
+                  class="min-h-[44px] rounded-xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Bergantian
                 </button>
@@ -880,8 +882,8 @@
                 x-show="speechMode === 'voice'"
                 class="mt-1.5 text-xs text-gray-400 leading-snug"
               >
-                Buka mic sekali, lalu bicara seperti biasa. Suara hanya terkirim
-                saat Anda berbicara.
+                Suara hanya terkirim saat tombol bicara ditekan. Pada LiveKit,
+                mikrofon mati saat tombol dilepas.
               </p>
               <p
                 x-show="speechMode === 'floor'"
@@ -956,9 +958,10 @@
                   id="mode-latch-btn"
                   type="button"
                   @click="setMode(true)"
+                  :disabled="connectionMode === 'livekit'"
                   :aria-pressed="latchMode"
                   :class="latchMode ? 'bg-brand-orange text-white shadow-sm' : 'text-gray-400 hover:text-white'"
-                  class="min-h-[44px] px-3 rounded-xl text-sm font-bold transition"
+                  class="min-h-[44px] px-3 rounded-xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Terbuka
                 </button>
@@ -1168,7 +1171,7 @@
     </div>
 
     <script src="./pwa.js"></script>
-    <script type="module" src="./js/main.js?v=1.1.0"></script>
+    <script type="module" src="./js/main.js?v=1.2.1"></script>
     <script
       defer
       src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"

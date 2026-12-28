@@ -19,3 +19,13 @@ export function generateShortId() {
 
   return id;
 }
+
+export function generateLiveKitIdentity() {
+  const uuid = globalThis.crypto?.randomUUID?.();
+  const suffix = uuid || `${Date.now().toString(36)}-${generateShortId()}`;
+  return `rider-${suffix}`;
+}
+
+export function isLiveKitIdentity(value) {
+  return typeof value === "string" && /^rider-[A-Za-z0-9_-]{8,80}$/.test(value);
+}

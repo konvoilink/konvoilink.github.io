@@ -1,6 +1,10 @@
 import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
 import { state } from "./state.js";
-import { generateShortId } from "./utils.js";
+import {
+  generateLiveKitIdentity,
+  generateShortId,
+  isLiveKitIdentity,
+} from "./utils.js";
 import { clearActiveSession, getSavedSession } from "./session.js";
 import {
   logRadio,
@@ -29,14 +33,21 @@ export async function resumeSession() {
   state.active = true;
   state.transport = saved.transport === "livekit" ? "livekit" : "peerjs";
   const isLiveKit = state.transport === "livekit";
-  state.myId = saved.myId || generateShortId();
+  state.myId = isLiveKit
+    ? isLiveKitIdentity(saved.myId)
+      ? saved.myId
+      : generateLiveKitIdentity()
+    : saved.myId || generateShortId();
   state.callsign = saved.callsign || "RIDER";
   state.livekitRoomCode = saved.livekitRoomCode || state.livekitRoomCode;
   state.bitrate = saved.bitrate || DEFAULT_BITRATE;
   state.windFilterEnabled = saved.windFilterEnabled ?? true;
-  state.latchMode = saved.latchMode ?? true;
-  state.speechMode =
-    isLiveKit || saved.speechMode === "floor" ? "floor" : "voice";
+  state.latchMode = isLiveKit ? false : saved.latchMode ?? true;
+  state.speechMode = isLiveKit
+    ? "voice"
+    : saved.speechMode === "floor"
+      ? "floor"
+      : "voice";
   state.voiceSensitivity = ["sensitive", "normal", "wind"].includes(
     saved.voiceSensitivity,
   )
@@ -59,13 +70,11 @@ export async function resumeSession() {
     const started = await startLiveKitSession({
       tokenUrl: LIVEKIT_TOKEN_URL,
       roomCode: state.livekitRoomCode,
+      autoReconnect: true,
     });
 
     if (!started) {
-      state.active = false;
-      clearActiveSession();
-      showToast("Sesi LiveKit gagal dipulihkan. Silakan mulai ulang.", "alert");
-      window.dispatchEvent(new CustomEvent("konvoilink:session-ended"));
+      showToast("Sesi LiveKit akan disambung ulang otomatis.", "alert");
     } else {
       startPeerMaintenance();
       logRadio(

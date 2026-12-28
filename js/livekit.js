@@ -1,15 +1,20 @@
+import { RECONNECT_BACKOFF_MS } from "./config.js";
 import { state } from "./state.js";
 import {
   clearFloorForPeer,
   ensureLiveKitAudioContext,
   getFloorSnapshot,
+  initAudioPipeline,
   resetFloorState,
+  setForcedTransmission,
+  stopAudioDeviceWatch,
+  stopVoiceActivityMonitor,
   updateRemoteAudioGating,
 } from "./audio.js";
 import { broadcastPayload, flushOfflineQueue } from "./broadcast.js";
-import { stopPeerMaintenance } from "./maintenance.js";
+import { startPeerMaintenance, stopPeerMaintenance } from "./maintenance.js";
 import { handleIncomingData } from "./peers.js";
-import { clearActiveSession } from "./session.js";
+import { clearActiveSession, saveActiveSession } from "./session.js";
 import {
   logRadio,
   renderPeersList,
@@ -21,6 +26,64 @@ const LIVEKIT_SDK_URL =
   "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js";
 
 let liveKitSdkPromise = null;
+let liveKitReconnectTimer = null;
+let liveKitReconnectAttempt = 0;
+let liveKitReconnectOptions = null;
+
+function cancelLiveKitReconnect() {
+  if (liveKitReconnectTimer) clearTimeout(liveKitReconnectTimer);
+  liveKitReconnectTimer = null;
+  liveKitReconnectAttempt = 0;
+  liveKitReconnectOptions = null;
+}
+
+function scheduleLiveKitReconnect() {
+  if (
+    !state.active ||
+    state.transport !== "livekit" ||
+    state.leaving ||
+    !liveKitReconnectOptions ||
+    liveKitReconnectTimer
+  ) {
+    return;
+  }
+
+  const backoff =
+    RECONNECT_BACKOFF_MS[
+      Math.min(liveKitReconnectAttempt, RECONNECT_BACKOFF_MS.length - 1)
+    ] || 30000;
+  liveKitReconnectAttempt += 1;
+  liveKitReconnectTimer = setTimeout(() => {
+    liveKitReconnectTimer = null;
+    if (!state.active || state.leaving) return;
+    startLiveKitSession({ ...liveKitReconnectOptions, autoReconnect: true });
+  }, backoff);
+}
+
+function resetLiveKitConnection(room) {
+  if (room && state.livekitRoom && state.livekitRoom !== room) return;
+
+  stopVoiceActivityMonitor();
+  state.isTransmitting = false;
+  state.isVoiceActive = false;
+  state.isForcedTransmitting = false;
+  state.isMicrophoneOpen = false;
+  state.rawStream?.getAudioTracks().forEach((track) => {
+    track.enabled = false;
+  });
+  state.processedStream?.getAudioTracks().forEach((track) => {
+    track.enabled = false;
+  });
+  state.livekit = null;
+  state.livekitRoom = null;
+  resetFloorState();
+  state.connections.clear();
+  state.savedPeers.clear();
+  state.dials.clear();
+  document.getElementById("remote-audio-container")?.replaceChildren();
+  window.dispatchEvent(new CustomEvent("mic-open-change", { detail: false }));
+  renderPeersList();
+}
 
 function loadLiveKitSdk() {
   if (window.LivekitClient) return Promise.resolve(window.LivekitClient);
@@ -55,6 +118,7 @@ async function requestLiveKitToken(tokenUrl, roomCode) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       callsign: state.callsign,
+      riderId: state.myId,
       room: roomCode,
     }),
   });
@@ -245,14 +309,26 @@ function registerLiveKitEvents(room, sdk) {
 
   room.on(RoomEvent.DataReceived, handleLiveKitData);
 
+  room.on(RoomEvent.ActiveSpeakersChanged, (activeSpeakers) => {
+    if (state.livekitRoom !== room) return;
+    const activeIds = new Set(
+      activeSpeakers.map((participant) => participant.identity),
+    );
+    state.connections.forEach((info, peerId) => {
+      if (info.isLiveKit) info.isTalking = activeIds.has(peerId);
+    });
+    updateRemoteAudioGating();
+    renderPeersList();
+  });
+
   room.on(RoomEvent.Reconnecting, () => {
-    if (!state.active) return;
+    if (state.livekitRoom !== room || !state.active) return;
     updateConnectionStatus("LiveKit reconnecting...", "bg-amber-400");
     logRadio("[LIVEKIT] Koneksi room sedang dipulihkan.", "text-amber-400");
   });
 
   room.on(RoomEvent.Reconnected, () => {
-    if (!state.active) return;
+    if (state.livekitRoom !== room || !state.active) return;
     updateConnectionStatus("Online (LiveKit SFU)", "bg-emerald-500");
     room.remoteParticipants.forEach(ensureLiveKitParticipant);
     broadcastPayload({
@@ -264,29 +340,54 @@ function registerLiveKitEvents(room, sdk) {
   });
 
   room.on(RoomEvent.Disconnected, () => {
-    if (!state.active || state.transport !== "livekit") return;
+    if (
+      state.livekitRoom !== room ||
+      !state.active ||
+      state.transport !== "livekit" ||
+      state.leaving
+    ) {
+      return;
+    }
 
-    leaveLiveKitSession();
-    updateConnectionStatus("LiveKit terputus - mulai ulang", "bg-red-500");
-    logRadio(
-      "[LIVEKIT] Koneksi room terputus. Mulai ulang sesi.",
-      "text-red-400",
+    resetLiveKitConnection(room);
+    updateConnectionStatus(
+      "LiveKit terputus - menyambung ulang",
+      "bg-amber-400",
     );
-    showToast("Koneksi LiveKit terputus. Mulai ulang sesi.", "alert");
-    window.dispatchEvent(new CustomEvent("konvoilink:session-ended"));
+    logRadio(
+      "[LIVEKIT] Koneksi room terputus. Menyambung ulang otomatis.",
+      "text-amber-400",
+    );
+    showToast("Koneksi LiveKit terputus. Menyambung ulang otomatis.", "alert");
+    scheduleLiveKitReconnect();
   });
 }
 
-export async function startLiveKitSession({ tokenUrl, roomCode }) {
+export async function startLiveKitSession({
+  tokenUrl,
+  roomCode,
+  autoReconnect = false,
+}) {
   if (!state.active || state.transport !== "livekit") return false;
 
-  ensureLiveKitAudioContext();
+  liveKitReconnectOptions = { tokenUrl, roomCode };
+  saveActiveSession();
+  if (liveKitReconnectTimer) clearTimeout(liveKitReconnectTimer);
+  liveKitReconnectTimer = null;
   updateConnectionStatus("Menyiapkan LiveKit...", "bg-amber-400");
 
+  let room;
+
   try {
+    if (!state.processedStream?.getAudioTracks().length) {
+      await initAudioPipeline();
+    }
+    if (!state.active || state.transport !== "livekit") return false;
+
+    ensureLiveKitAudioContext();
     const sdk = await loadLiveKitSdk();
     const credentials = await requestLiveKitToken(tokenUrl, roomCode);
-    const room = new sdk.Room();
+    room = new sdk.Room();
 
     state.livekitRoom = room;
     state.myId = credentials.identity;
@@ -297,12 +398,25 @@ export async function startLiveKitSession({ tokenUrl, roomCode }) {
     registerLiveKitEvents(room, sdk);
     await room.connect(credentials.serverUrl, credentials.token);
 
+    const audioTrack = state.processedStream?.getAudioTracks()[0];
+    if (!audioTrack) throw new Error("Track mikrofon tidak tersedia.");
+    audioTrack.enabled = false;
+    await room.localParticipant.publishTrack(audioTrack, {
+      source: sdk.Track.Source.Microphone,
+    });
+    await room.localParticipant.setMicrophoneEnabled(false);
+
     state.livekit = createLiveKitAdapter(room);
     state.myId = room.localParticipant.identity;
     document.getElementById("my-peer-id").textContent = roomCode;
     document.getElementById("network-mode-badge").textContent = "LIVEKIT SFU";
     updateConnectionStatus("Online (LiveKit SFU)", "bg-emerald-500");
     logRadio(`[LIVEKIT] Bergabung di room ${roomCode}.`, "text-emerald-400");
+
+    setForcedTransmission(false);
+    saveActiveSession();
+    liveKitReconnectAttempt = 0;
+    startPeerMaintenance();
 
     room.remoteParticipants.forEach(ensureLiveKitParticipant);
     broadcastPayload({
@@ -314,8 +428,26 @@ export async function startLiveKitSession({ tokenUrl, roomCode }) {
     flushOfflineQueue();
     return true;
   } catch (error) {
-    leaveLiveKitSession();
-    updateConnectionStatus("LiveKit gagal terhubung", "bg-red-500");
+    if (room) {
+      resetLiveKitConnection(room);
+      try {
+        Promise.resolve(room.disconnect()).catch(() => {});
+      } catch {}
+    } else {
+      resetLiveKitConnection();
+    }
+
+    if (autoReconnect && state.active && !state.leaving) {
+      updateConnectionStatus(
+        "LiveKit gagal terhubung - menyambung ulang",
+        "bg-amber-400",
+      );
+      scheduleLiveKitReconnect();
+    } else {
+      leaveLiveKitSession();
+      updateConnectionStatus("LiveKit gagal terhubung", "bg-red-500");
+    }
+
     logRadio(`[LIVEKIT] ${error.message}`, "text-red-400");
     showToast(`LiveKit gagal terhubung: ${error.message}`, "alert");
     return false;
@@ -325,21 +457,25 @@ export async function startLiveKitSession({ tokenUrl, roomCode }) {
 export function leaveLiveKitSession() {
   const room = state.livekitRoom;
 
+  cancelLiveKitReconnect();
   state.active = false;
   clearActiveSession();
-  state.isTransmitting = false;
-  state.isMicrophoneOpen = false;
-  state.isVoiceActive = false;
-  state.livekit = null;
-  state.livekitRoom = null;
+  resetLiveKitConnection(room);
   state.myId = "";
   stopPeerMaintenance();
-  resetFloorState();
-  state.connections.clear();
-  state.savedPeers.clear();
-  state.dials.clear();
-  document.getElementById("remote-audio-container")?.replaceChildren();
-  renderPeersList();
+  stopAudioDeviceWatch();
+
+  for (const stream of [state.rawStream, state.processedStream]) {
+    try {
+      stream?.getTracks?.().forEach((track) => track.stop());
+    } catch {}
+  }
+  state.rawStream = null;
+  state.processedStream = null;
+  state.sourceNode = null;
+  state.gainNode = null;
+  state.filterNode = null;
+  state.voiceActivityAnalyserNode = null;
 
   if (state.audioCtx) {
     const audioContext = state.audioCtx;

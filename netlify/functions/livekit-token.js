@@ -1,4 +1,3 @@
-const { randomUUID } = require("node:crypto");
 const { AccessToken } = require("livekit-server-sdk");
 
 const tokenAttempts = new Map();
@@ -46,6 +45,7 @@ exports.handler = async (event) => {
   }
 
   const callsign = String(input.callsign || "").trim();
+  const riderId = String(input.riderId || "").trim();
   const room = String(input.room || "")
     .trim()
     .toUpperCase();
@@ -63,6 +63,10 @@ exports.handler = async (event) => {
     });
   }
 
+  if (!/^rider-[A-Za-z0-9_-]{8,80}$/.test(riderId)) {
+    return respond(400, { error: "Identitas rider tidak valid." });
+  }
+
   if (isRateLimited(`${requestOrigin}:${room}`)) {
     return respond(429, { error: "Terlalu banyak permintaan token." });
   }
@@ -76,9 +80,8 @@ exports.handler = async (event) => {
   }
 
   try {
-    const identity = `rider-${randomUUID()}`;
     const accessToken = new AccessToken(apiKey, apiSecret, {
-      identity,
+      identity: riderId,
       name: callsign,
       ttl: 6 * 60 * 60,
     });
@@ -94,7 +97,7 @@ exports.handler = async (event) => {
     return respond(200, {
       token: await accessToken.toJwt(),
       serverUrl,
-      identity,
+      identity: riderId,
       room,
     });
   } catch (error) {

@@ -1,4 +1,4 @@
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.1";
 const CACHE_NAME = `konvoilink_${APP_VERSION}`;
 const APP_SHELL = [
   "./",
@@ -11,6 +11,7 @@ const APP_SHELL = [
   "./js/broadcast.js",
   "./js/config.js",
   "./js/lifecycle.js",
+  "./js/livekit.js",
   "./js/local-mesh.js",
   "./js/maintenance.js",
   "./js/peers.js",

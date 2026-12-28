@@ -1,11 +1,14 @@
 import { SESSION_KEY } from "./config.js";
 import { state } from "./state.js";
 
+const SESSION_VERSION = 2;
+
 export function saveActiveSession() {
   if (!state.active) return;
 
   try {
     const sessionData = {
+      version: SESSION_VERSION,
       active: true,
       transport: state.transport,
       myId: state.myId,
@@ -31,7 +34,17 @@ export function getSavedSession() {
 
     const parsed = JSON.parse(raw);
 
-    return parsed && parsed.active ? parsed : null;
+    if (!parsed?.active) return null;
+
+    if (
+      parsed.transport === "livekit" &&
+      parsed.version !== SESSION_VERSION &&
+      parsed.speechMode === "floor"
+    ) {
+      parsed.speechMode = "voice";
+    }
+
+    return parsed;
   } catch (e) {
     return null;
   }

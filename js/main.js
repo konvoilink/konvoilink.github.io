@@ -56,9 +56,10 @@ window.addEventListener("unhandledrejection", (event) => {
     reason &&
     (reason.name === "SecurityError" || String(reason).includes("WebSocket"))
   ) {
-    event.preventDefault();
-    if (state.active)
+    if (state.active && state.transport === "peerjs") {
+      event.preventDefault();
       activateSandboxMeshFallback(state.myId || generateShortId());
+    }
   }
 });
 
@@ -67,6 +68,11 @@ window.addEventListener("keydown", (e) => {
   if (document.activeElement.matches("input, select")) return;
 
   e.preventDefault();
+  if (state.transport === "livekit") {
+    setForcedTransmission(true);
+    return;
+  }
+
   if (state.speechMode === "voice") {
     if (state.latchMode) setMicrophoneOpen(!state.isMicrophoneOpen);
     else setForcedTransmission(true);
@@ -76,10 +82,20 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-  if (!state.active || e.code !== "Space" || state.latchMode) return;
+  if (
+    !state.active ||
+    e.code !== "Space" ||
+    (state.latchMode && state.transport !== "livekit")
+  )
+    return;
   if (document.activeElement.matches("input, select")) return;
 
   e.preventDefault();
+  if (state.transport === "livekit") {
+    setForcedTransmission(false);
+    return;
+  }
+
   if (state.speechMode === "voice") setForcedTransmission(false);
   else setTransmissionState(false);
 });

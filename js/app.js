@@ -1,6 +1,6 @@
 import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
 import { state } from "./state.js";
-import { generateShortId } from "./utils.js";
+import { generateLiveKitIdentity, generateShortId } from "./utils.js";
 import { getSavedSession, saveActiveSession } from "./session.js";
 import { showToast } from "./ui.js";
 import {
@@ -37,12 +37,16 @@ export function konvoiLinkApp() {
     turnPass: localStorage.getItem("konvoilink_turn_pass") || "",
     targetPeerId: "",
     windFilterEnabled: getSavedSession()?.windFilterEnabled ?? true,
-    latchMode: getSavedSession()?.latchMode ?? true,
+    latchMode:
+      getSavedSession()?.transport === "livekit"
+        ? false
+        : getSavedSession()?.latchMode ?? true,
     speechMode:
-      getSavedSession()?.transport === "livekit" ||
-      getSavedSession()?.speechMode === "floor"
-        ? "floor"
-        : "voice",
+      getSavedSession()?.transport === "livekit"
+        ? "voice"
+        : getSavedSession()?.speechMode === "floor"
+          ? "floor"
+          : "voice",
     voiceSensitivity: ["sensitive", "normal", "wind"].includes(
       getSavedSession()?.voiceSensitivity,
     )
@@ -62,14 +66,19 @@ export function konvoiLinkApp() {
       });
 
       this.$watch("latchMode", (value) => {
+        if (state.transport === "livekit" && value) {
+          this.latchMode = false;
+          return;
+        }
+
         state.latchMode = value;
         setTransmissionState(false);
         saveActiveSession();
       });
 
       this.$watch("speechMode", (value) => {
-        if (state.transport === "livekit" && value !== "floor") {
-          this.speechMode = "floor";
+        if (state.transport === "livekit" && value !== "voice") {
+          this.speechMode = "voice";
           return;
         }
 
@@ -123,8 +132,12 @@ export function konvoiLinkApp() {
       this.callsignInput = state.callsign;
       state.transport = isLiveKit ? "livekit" : "peerjs";
       if (isLiveKit) {
-        this.speechMode = "floor";
-        state.speechMode = "floor";
+        this.latchMode = false;
+        state.latchMode = false;
+        this.speechMode = "voice";
+        state.speechMode = "voice";
+      } else {
+        state.speechMode = this.speechMode === "floor" ? "floor" : "voice";
       }
       state.livekitRoomCode = roomCode;
       document.getElementById("my-callsign").textContent = state.callsign;
@@ -137,7 +150,7 @@ export function konvoiLinkApp() {
       } catch (e) {}
 
       state.bitrate = parseInt(this.bitrateInput, 10);
-      state.myId = generateShortId();
+      state.myId = isLiveKit ? generateLiveKitIdentity() : generateShortId();
       state.active = true;
       saveActiveSession();
 
@@ -215,10 +228,15 @@ export function konvoiLinkApp() {
     },
 
     setMode(latch) {
-      this.latchMode = latch;
+      this.latchMode = state.transport === "livekit" ? false : latch;
     },
 
     pressPtt() {
+      if (state.transport === "livekit") {
+        setForcedTransmission(true);
+        return;
+      }
+
       if (this.speechMode === "voice") {
         if (this.latchMode) setMicrophoneOpen(!state.isMicrophoneOpen);
         else setForcedTransmission(true);
@@ -229,6 +247,11 @@ export function konvoiLinkApp() {
     },
 
     releasePtt() {
+      if (state.transport === "livekit") {
+        setForcedTransmission(false);
+        return;
+      }
+
       if (this.speechMode === "voice") {
         if (!this.latchMode) setForcedTransmission(false);
         return;
