@@ -37,16 +37,8 @@ export function konvoiLinkApp() {
     turnPass: localStorage.getItem("konvoilink_turn_pass") || "",
     targetPeerId: "",
     windFilterEnabled: getSavedSession()?.windFilterEnabled ?? true,
-    latchMode:
-      getSavedSession()?.transport === "livekit"
-        ? true
-        : (getSavedSession()?.latchMode ?? true),
-    speechMode:
-      getSavedSession()?.transport === "livekit"
-        ? "voice"
-        : getSavedSession()?.speechMode === "floor"
-          ? "floor"
-          : "voice",
+    latchMode: getSavedSession()?.latchMode ?? true,
+    speechMode: getSavedSession()?.speechMode === "floor" ? "floor" : "voice",
     voiceSensitivity: ["sensitive", "normal", "wind"].includes(
       getSavedSession()?.voiceSensitivity,
     )
@@ -72,11 +64,6 @@ export function konvoiLinkApp() {
       });
 
       this.$watch("speechMode", (value) => {
-        if (state.transport === "livekit" && value !== "voice") {
-          this.speechMode = "voice";
-          return;
-        }
-
         applySpeechModeChange(value);
         saveActiveSession();
       });
@@ -126,14 +113,8 @@ export function konvoiLinkApp() {
       state.callsign = nameInput;
       this.callsignInput = state.callsign;
       state.transport = isLiveKit ? "livekit" : "peerjs";
-      if (isLiveKit) {
-        this.latchMode = true;
-        state.latchMode = true;
-        this.speechMode = "voice";
-        state.speechMode = "voice";
-      } else {
-        state.speechMode = this.speechMode === "floor" ? "floor" : "voice";
-      }
+      state.latchMode = this.latchMode;
+      state.speechMode = this.speechMode === "floor" ? "floor" : "voice";
       state.livekitRoomCode = roomCode;
       document.getElementById("my-callsign").textContent = state.callsign;
 

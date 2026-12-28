@@ -706,7 +706,7 @@ export function setForcedTransmission(active) {
     window.dispatchEvent(new CustomEvent("mic-open-change", { detail: false }));
   }
 
-  if (state.speechMode === "floor" && state.transport !== "livekit") {
+  if (state.speechMode === "floor") {
     return setTransmissionState(active);
   }
 
@@ -755,12 +755,7 @@ export function setMicrophoneOpen(open) {
 }
 
 export function applySpeechModeChange(mode) {
-  const nextMode =
-    state.transport === "livekit"
-      ? "voice"
-      : mode === "floor"
-        ? "floor"
-        : "voice";
+  const nextMode = mode === "floor" ? "floor" : "voice";
   state.speechMode = nextMode;
   stopVoiceActivityMonitor();
   state.isVoiceActive = false;

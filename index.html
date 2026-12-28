@@ -17,41 +17,15 @@
     <meta name="apple-mobile-web-app-title" content="KonvoiLink" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script src="./vendor/peerjs.min.js"></script>
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./index.css" />
+    <link rel="stylesheet" href="./styles/index.css" />
+    <link rel="stylesheet" href="./vendor/tailwind.css" />
     <link rel="icon" type="image/png" href="./icons/favicon-32.png" />
     <script>
-      tailwind.config = {
-        darkMode: "class",
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ["Inter", "sans-serif"],
-              mono: ["JetBrains Mono", "monospace"],
-            },
-            colors: {
-              asphalt: {
-                950: "#0e1319",
-                900: "#11151c",
-                800: "#1a202c",
-                700: "#2d3748",
-                600: "#3f4b5e",
-              },
-              brand: {
-                orange: "#ff5500",
-                amber: "#f59e0b",
-                emerald: "#10b981",
-              },
-            },
-          },
-        },
-      };
-
       try {
         if (
           JSON.parse(localStorage.getItem("konvoilink_active_session"))?.active
@@ -853,9 +827,7 @@
                 tabindex="-1"
               >
                 <option value="voice">Bebas, suara masuk otomatis</option>
-                <option value="floor" :disabled="connectionMode === 'livekit'">
-                  Satu per satu, bergantian
-                </option>
+                <option value="floor">Satu per satu, bergantian</option>
               </select>
               <div
                 class="grid grid-cols-2 gap-1.5 bg-asphalt-950 p-1.5 rounded-2xl border border-asphalt-800"
@@ -871,9 +843,8 @@
                 <button
                   type="button"
                   @click="speechMode = 'floor'; $refs.speechSelect.value = 'floor'; $refs.speechSelect.dispatchEvent(new Event('change', { bubbles: true }))"
-                  :disabled="connectionMode === 'livekit'"
                   :class="speechMode === 'floor' ? 'bg-asphalt-800 text-white border border-asphalt-600' : 'text-gray-400 hover:text-white border border-transparent'"
-                  class="min-h-[44px] rounded-xl text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-50"
+                  class="min-h-[44px] rounded-xl text-sm font-bold transition"
                 >
                   Bergantian
                 </button>
@@ -1170,7 +1141,7 @@
     </div>
 
     <script src="./pwa.js"></script>
-    <script type="module" src="./js/main.js?v=1.2.5"></script>
+    <script type="module" src="./js/main.js?v=1.2.7"></script>
     <script defer src="./vendor/alpine.min.js"></script>
   </body>
 </html>
