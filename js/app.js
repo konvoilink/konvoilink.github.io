@@ -39,8 +39,8 @@ export function konvoiLinkApp() {
     windFilterEnabled: getSavedSession()?.windFilterEnabled ?? true,
     latchMode:
       getSavedSession()?.transport === "livekit"
-        ? false
-        : getSavedSession()?.latchMode ?? true,
+        ? true
+        : (getSavedSession()?.latchMode ?? true),
     speechMode:
       getSavedSession()?.transport === "livekit"
         ? "voice"
@@ -66,11 +66,6 @@ export function konvoiLinkApp() {
       });
 
       this.$watch("latchMode", (value) => {
-        if (state.transport === "livekit" && value) {
-          this.latchMode = false;
-          return;
-        }
-
         state.latchMode = value;
         setTransmissionState(false);
         saveActiveSession();
@@ -132,8 +127,8 @@ export function konvoiLinkApp() {
       this.callsignInput = state.callsign;
       state.transport = isLiveKit ? "livekit" : "peerjs";
       if (isLiveKit) {
-        this.latchMode = false;
-        state.latchMode = false;
+        this.latchMode = true;
+        state.latchMode = true;
         this.speechMode = "voice";
         state.speechMode = "voice";
       } else {
@@ -228,15 +223,10 @@ export function konvoiLinkApp() {
     },
 
     setMode(latch) {
-      this.latchMode = state.transport === "livekit" ? false : latch;
+      this.latchMode = latch;
     },
 
     pressPtt() {
-      if (state.transport === "livekit") {
-        setForcedTransmission(true);
-        return;
-      }
-
       if (this.speechMode === "voice") {
         if (this.latchMode) setMicrophoneOpen(!state.isMicrophoneOpen);
         else setForcedTransmission(true);
@@ -247,11 +237,6 @@ export function konvoiLinkApp() {
     },
 
     releasePtt() {
-      if (state.transport === "livekit") {
-        setForcedTransmission(false);
-        return;
-      }
-
       if (this.speechMode === "voice") {
         if (!this.latchMode) setForcedTransmission(false);
         return;

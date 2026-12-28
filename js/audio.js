@@ -649,7 +649,8 @@ function applyTransmissionHardware(active) {
     }
     state.livekit?.setTransmitting(active);
     state.rawStream?.getAudioTracks().forEach((track) => {
-      track.enabled = active;
+      track.enabled =
+        active || (state.speechMode === "voice" && state.isMicrophoneOpen);
     });
   } else {
     if (state.audioCtx && state.audioCtx.state === "suspended") {

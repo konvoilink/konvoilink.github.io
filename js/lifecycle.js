@@ -42,7 +42,7 @@ export async function resumeSession() {
   state.livekitRoomCode = saved.livekitRoomCode || state.livekitRoomCode;
   state.bitrate = saved.bitrate || DEFAULT_BITRATE;
   state.windFilterEnabled = saved.windFilterEnabled ?? true;
-  state.latchMode = isLiveKit ? false : saved.latchMode ?? true;
+  state.latchMode = isLiveKit ? true : (saved.latchMode ?? true);
   state.speechMode = isLiveKit
     ? "voice"
     : saved.speechMode === "floor"
