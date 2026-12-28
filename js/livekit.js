@@ -22,8 +22,10 @@ import {
   updateConnectionStatus,
 } from "./ui.js";
 
-const LIVEKIT_SDK_URL =
-  "https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js";
+const LIVEKIT_SDK_URL = new URL(
+  "../vendor/livekit-client.umd.js",
+  import.meta.url,
+).href;
 
 let liveKitSdkPromise = null;
 let liveKitReconnectTimer = null;
