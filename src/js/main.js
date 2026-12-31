@@ -4,6 +4,7 @@ import { konvoiLinkApp } from "./app.js";
 import {
   applyAudioOutput,
   refreshAudioOutputs,
+  restoreAudioPlayback,
   scheduleAudioDeviceRefresh,
   setTransmissionState,
   setMicrophoneOpen,
@@ -40,14 +41,16 @@ window.addEventListener("DOMContentLoaded", async () => {
   );
 
   await resumeSession();
+  await handleActiveSessionPageActivation();
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && state.active) {
-    requestScreenWakeLock();
-    scheduleAudioDeviceRefresh();
+  if (document.visibilityState === "visible") {
+    handleActiveSessionPageActivation();
   }
 });
+
+window.addEventListener("pageshow", handleActiveSessionPageActivation);
 
 window.addEventListener("unhandledrejection", (event) => {
   const reason = event.reason;
@@ -84,3 +87,14 @@ window.addEventListener("keyup", (e) => {
   if (state.speechMode === "voice") setForcedTransmission(false);
   else setTransmissionState(false);
 });
+
+async function handleActiveSessionPageActivation() {
+  if (!state.active) return;
+
+  try {
+    await Promise.all([requestScreenWakeLock(), restoreAudioPlayback()]);
+    scheduleAudioDeviceRefresh();
+  } catch (error) {
+    console.error("[KonvoiLink] Gagal memulihkan audio:", error);
+  }
+}

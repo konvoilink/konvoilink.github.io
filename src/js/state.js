@@ -1,8 +1,8 @@
-import { DEFAULT_BITRATE } from "./config.js";
+import { DEFAULT_BITRATE, DEFAULT_TRANSPORT } from "./config.js";
 
 export const state = {
   peer: null,
-  transport: "peerjs",
+  transport: DEFAULT_TRANSPORT,
   livekitRoom: null,
   livekit: null,
   livekitRoomCode: localStorage.getItem("konvoilink_livekit_room") || "",

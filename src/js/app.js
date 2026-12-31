@@ -1,4 +1,8 @@
-import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
+import {
+  DEFAULT_BITRATE,
+  DEFAULT_TRANSPORT,
+  LIVEKIT_TOKEN_URL,
+} from "./config.js";
 import { state } from "./state.js";
 import { generateLiveKitIdentity, generateShortId } from "./utils.js";
 import { getSavedSession, saveActiveSession } from "./session.js";
@@ -26,7 +30,9 @@ export function konvoiLinkApp() {
     customTurnOpen: false,
     callsignInput: localStorage.getItem("konvoilink_callsign") || "",
     connectionMode:
-      getSavedSession()?.transport === "livekit" ? "livekit" : "peerjs",
+      getSavedSession()?.transport === "peerjs"
+        ? "peerjs"
+        : DEFAULT_TRANSPORT,
     livekitRoomCode:
       getSavedSession()?.livekitRoomCode ||
       localStorage.getItem("konvoilink_livekit_room") ||
