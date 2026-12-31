@@ -1,4 +1,5 @@
 export const SESSION_KEY = "konvoilink_active_session";
+export const DEFAULT_TRANSPORT = "livekit";
 
 const isLocalDevelopment =
   globalThis.location?.hostname === "localhost" ||

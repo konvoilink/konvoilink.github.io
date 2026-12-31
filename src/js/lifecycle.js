@@ -1,4 +1,8 @@
-import { DEFAULT_BITRATE, LIVEKIT_TOKEN_URL } from "./config.js";
+import {
+  DEFAULT_BITRATE,
+  DEFAULT_TRANSPORT,
+  LIVEKIT_TOKEN_URL,
+} from "./config.js";
 import { state } from "./state.js";
 import {
   generateLiveKitIdentity,
@@ -31,7 +35,8 @@ export async function resumeSession() {
   if (!saved) return;
 
   state.active = true;
-  state.transport = saved.transport === "livekit" ? "livekit" : "peerjs";
+  state.transport =
+    saved.transport === "peerjs" ? "peerjs" : DEFAULT_TRANSPORT;
   const isLiveKit = state.transport === "livekit";
   state.myId = isLiveKit
     ? isLiveKitIdentity(saved.myId)

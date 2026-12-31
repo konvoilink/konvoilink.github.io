@@ -295,6 +295,7 @@ export async function refreshAudioInput({ notify = true } = {}) {
     const newLabel = (newTrack?.label || "").toLowerCase();
 
     if (
+      oldTrack?.readyState !== "ended" &&
       oldTrack &&
       newDeviceId &&
       oldDeviceId &&
@@ -893,4 +894,16 @@ function updateVoiceActivityMeter() {
     ? `SUARA DIDENGAR: ${roundedLevelDb} dB`
     : `MIC TERBUKA: ${roundedLevelDb} dB`;
   meterElement.style.color = state.isVoiceActive ? "#fb923c" : "#34d399";
+}
+
+export async function restoreAudioPlayback() {
+  if (!state.active) return;
+
+  if (state.audioCtx?.state === "suspended") {
+    try {
+      await state.audioCtx.resume();
+    } catch {}
+  }
+
+  updateRemoteAudioGating();
 }

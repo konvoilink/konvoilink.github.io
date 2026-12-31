@@ -5,28 +5,50 @@ const BADGE_ACTIVE =
 const BADGE_NORMAL =
   "text-[10px] font-mono px-2 py-1 rounded-lg bg-asphalt-800 text-gray-400 border border-asphalt-700";
 
+let wakeLockRequest = null;
+
 export async function requestScreenWakeLock() {
   if (!("wakeLock" in navigator)) return;
+  if (state.wakeLock && !state.wakeLock.released) return;
+  if (wakeLockRequest || document.visibilityState === "hidden") return;
 
   const badge = document.getElementById("wakelock-badge");
 
-  try {
-    const lock = await navigator.wakeLock.request("screen");
+  wakeLockRequest = (async () => {
+    try {
+      const lock = await navigator.wakeLock.request("screen");
 
-    // Leave bisa terjadi selagi permintaan menunggu
-    if (!state.active) {
-      lock.release().catch(() => {});
-      return;
+      if (!state.active || document.visibilityState === "hidden") {
+        lock.release().catch(() => {});
+        return;
+      }
+
+      state.wakeLock = lock;
+      badge.textContent = "LAYAR: AKTIF";
+      badge.className = BADGE_ACTIVE;
+      lock.addEventListener("release", () => {
+        const isCurrentLock = state.wakeLock === lock;
+        if (isCurrentLock) state.wakeLock = null;
+
+        if (!state.wakeLock) {
+          badge.textContent = "LAYAR: NORMAL";
+          badge.className = BADGE_NORMAL;
+        }
+
+        if (
+          isCurrentLock &&
+          state.active &&
+          document.visibilityState === "visible"
+        ) {
+          requestScreenWakeLock();
+        }
+      });
+    } catch (err) {
+      badge.textContent = "LAYAR: AUTO";
+    } finally {
+      wakeLockRequest = null;
     }
+  })();
 
-    state.wakeLock = lock;
-    badge.textContent = "LAYAR: AKTIF";
-    badge.className = BADGE_ACTIVE;
-    lock.addEventListener("release", () => {
-      badge.textContent = "LAYAR: NORMAL";
-      badge.className = BADGE_NORMAL;
-    });
-  } catch (err) {
-    badge.textContent = "LAYAR: AUTO";
-  }
+  return wakeLockRequest;
 }
