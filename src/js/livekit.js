@@ -23,7 +23,7 @@ import {
 } from "./ui.js";
 
 const LIVEKIT_SDK_URL = new URL(
-  "../vendor/livekit-client.umd.js",
+  "../../vendor/livekit-client.umd.js",
   import.meta.url,
 ).href;
 let liveKitSdkPromise = null;

@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  content: ["./index.html", "./pwa.js", "./js/**/*.js"],
+  content: ["./index.html", "./src/pwa.js", "./src/js/**/*.js"],
   darkMode: "class",
   theme: {
     extend: {

@@ -7,9 +7,10 @@
   },
   "scripts": {
     "vendor": "node scripts/copy-vendor.js",
-    "css": "tailwindcss -i styles/tailwind.css -o vendor/tailwind.css --minify",
-    "css:watch": "tailwindcss -i styles/tailwind.css -o vendor/tailwind.css --watch",
-    "build": "pnpm vendor && pnpm css"
+    "css": "tailwindcss -i src/styles/tailwind.css -o vendor/tailwind.css --minify",
+    "css:watch": "tailwindcss -i src/styles/tailwind.css -o vendor/tailwind.css --watch",
+    "build": "pnpm vendor && pnpm css",
+    "dev": "pnpm --package=netlify-cli@27.33.0 dlx netlify dev -d . -f .\netlify\functions --port 8888 --no-open"
   },
   "dependencies": {
     "alpinejs": "3.17.5",
